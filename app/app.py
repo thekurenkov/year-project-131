@@ -5,4 +5,4 @@ app = FastAPI()
 
 @app.get("/health")
 async def check_health():
-    return "heathy"
+    return "healthy"
