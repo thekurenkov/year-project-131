@@ -8,15 +8,19 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi>=0.168.0",
     "ipykernel>=7.4.0",
     "jupyterlab>=4.6.6",
     "matplotlib>=3.11.2",
     "numpy>=2.5.4",
     "pandas>=3.1.1",
+    "psycopg[binary]>=3.3.10",
     "pydantic>=2,<3",
+    "python-dotenv>=1.2.4",
     "scikit-learn>=1.9.1",
     "seaborn>=0.13.2",
+    "sqlalchemy>=2.1.10",
     "uvicorn>=0.57.0",
 ]
 
