@@ -10,6 +10,7 @@
 
 </div>
 
+
 ## 📌 Итоговая тема
 
 **№131. Прогнозирование оттока клиентов (Churn Prediction)**
@@ -21,33 +22,26 @@
 | Параметр | Значение |
 |---|---|
 | Тип задачи | Бинарная классификация |
-| Данные | Telco Customer Churn (Kaggle), IBM sample datasets, датасеты подписочных сервисов на Kaggle |
-| Методы | Logistic Regression (baseline), Random Forest, Gradient Boosting (XGBoost / LightGBM / CatBoost) |
-| Метрики | ROC-AUC, F1, Precision/Recall (с учётом дисбаланса классов), бизнес-метрика (стоимость FN/FP) |
-| Усложнения | SHAP/LIME, cost-sensitive learning, uplift-модели для оценки retention-кампании |
-
-### ✅ Критерии приёмки
-- [ ] Модель обучена и провалидирована на отложенной выборке
-- [ ] ROC-AUC не ниже согласованного порога и выше naive baseline
-- [ ] Топ-N клиентов по вероятности оттока проверены на разумность (интерпретация признаков)
-- [ ] Подготовлен отчёт с бизнес-рекомендациями по удержанию
-
+| Данные | Telco Customer Churn (Kaggle) |
+| Методы | Logistic Regression (baseline), SVM |
+| Метрика | F1 |
 
 
 ## 👥 Команда
 
-| Участник | Контакты |
-|---|---|
-| Куренков Иван Андреевич | [@thekurenkov](https://t.me/thekurenkov) |
-| Сизых Михаил Павлович | [@obamatesseract](https://t.me/obamatesseract) |
-| Бреусова Юлия | [@JuliaSlova29](https://t.me/JuliaSlova29) |
+| Участник | Telegram | Github |
+|---|---|---|
+| Бреусова Юлия | [@JuliaSlova29](https://t.me/JuliaSlova29) | [julia777com](https://github.com/julia777com) |
+| Куренков Иван Андреевич | [@thekurenkov](https://t.me/thekurenkov) | [thekurenkov](https://github.com/thekurenkov) |
+| Сизых Михаил Павлович | [@obamatesseract](https://t.me/obamatesseract) | [Obamatesseract](https://github.com/Obamatesseract) |
+| Хозяинов Тимофей Антонович | [@takhozyainov](https://t.me/takhozyainov) | [TKhoziainov](https://github.com/TKhoziainov) |
+
 
 ### 🎓 Руководитель
 
-| ФИО | Контакты |
-|---|---|
-| Мовсумов Денис | [@DenjiTensAI](https://t.me/DenjiTensAI) |
-
+| ФИО | Telegram | Github |
+|---|---|---|
+| Мовсумов Денис | [@DenjiTensAI](https://t.me/DenjiTensAI) | [DenjiTensAI](https://github.com/DenjiTensAI) |
 
 
 ## 🗓️ План работы
@@ -56,9 +50,9 @@
 
 | № | Этап | Что делаем | Дедлайн | Статус |
 |---|---|---|---|---|
-| 1 | **Старт и планирование** | Чат с командой, знакомство с кураторами, фиксация темы и плана, репозиторий и README | 6 октября | ✅ |
-| 2 | **EDA** | Анализ данных и признаков, отток по сегментам, пропуски, визуализации, выводы | 27 октября | ⬜ |
-| 3 | **Первые ML-модели** | Выбор метрики, baseline (Logistic Regression), Random Forest, Gradient Boosting, тюнинг, выводы | 27 ноября | ⬜ |
+| 1 | **Старт и планирование** | Чат с командой, знакомство с куратором, фиксация темы и плана, репозиторий и README | 6 октября | ✅ |
+| 2 | **EDA** | Анализ данных и признаков, отток по сегментам, пропуски, визуализации, выводы | 27 октября | ✅ |
+| 3 | **Первые ML-модели** | Выбор метрики, baseline (Logistic Regression), SVM, KNN выводы | 27 ноября | ✅ |
 | 4 | **ML-сервис** | FastAPI-сервис: приём данных, инференс, ответ в заданном формате | 15 декабря | ⬜ |
 | — | **Промежуточная защита** | Доклад о работе за семестр и планах на второй | 10–15 января | ⬜ |
 | 5 | **Улучшение ML-модели** | Сложные модели, работа с признаками, SHAP/LIME, cost-sensitive learning, uplift | 15 марта | ⬜ |
