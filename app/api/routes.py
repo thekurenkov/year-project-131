@@ -5,16 +5,16 @@ from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.dependencies import CurrentUser, DbSession
 from app.schemas.system import (
+    DeleteHistoryResponse,
     HealthResponse,
+    HistoryResponse,
     InfoResponse,
-    StatsResponse,
     PredictionRequest,
     PredictionResponse,
-    DeleteHistoryResponse,
-    HistoryResponse,
-    TokenResponse,
     RegisterRequest,
     RegisterResponse,
+    StatsResponse,
+    TokenResponse,
 )
 
 router = APIRouter()

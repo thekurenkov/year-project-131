@@ -6,6 +6,7 @@
 # python virtual environments
 .venv*
 .vscode*
+.ruff_cache*
 # private stuffs
 */privates/
 */private/
