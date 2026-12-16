@@ -24,7 +24,7 @@ async def get_current_user(
     token: Annotated[str, Depends(oauth2_scheme)],
     db: DbSession,
 ) -> User:
-    """Проверяет JWT и возвращает пользователя по идентификатору"""
+    """Проверяет JWT и возвращает пользователя по идентификатору sub."""
     raise NotImplementedError("Реализуй проверку JWT и поиск пользователя")
 
 
