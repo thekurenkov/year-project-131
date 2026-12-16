@@ -5,7 +5,7 @@
 /notes
 # python virtual environments
 .venv*
-
+.vscode*
 # private stuffs
 */privates/
 */private/
