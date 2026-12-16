@@ -41,7 +41,7 @@
 
 | ФИО | Telegram | Github |
 |---|---|---|
-| Мовсумов Денис | [@DenjiTensAI](https://t.me/DenjiTensAI) | [DenjiTensAI](https://github.com/DenjiTensAI) |
+| Мовсумов Денис Асифович| [@DenjiTensAI](https://t.me/DenjiTensAI) | [DenjiTensAI](https://github.com/DenjiTensAI) |
 
 
 ## 🗓️ План работы
