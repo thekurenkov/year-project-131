@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.dependencies import CurrentUser, DbSession
@@ -13,6 +13,8 @@ from app.schemas.system import (
     DeleteHistoryResponse,
     HistoryResponse,
     TokenResponse,
+    RegisterRequest,
+    RegisterResponse,
 )
 
 router = APIRouter()
@@ -75,4 +77,16 @@ async def get_stats(
     db: DbSession,
     window_hours: Annotated[int, Query(ge=1, le=168)] = 24,
 ) -> StatsResponse:
+    raise NotImplementedError
+
+
+@router.post(
+    "/auth/register",
+    summary="Зарегистрировать пользователя",
+    status_code=status.HTTP_201_CREATED,
+)
+async def register_user(
+    payload: RegisterRequest,
+    db: DbSession,
+) -> RegisterResponse:
     raise NotImplementedError

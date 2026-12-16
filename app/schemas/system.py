@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, SecretStr
 
 NonNegativeInt = Annotated[int, Field(ge=0)]
 Probability = Annotated[float, Field(ge=0, le=1)]
@@ -86,3 +86,13 @@ class StatsResponse(BaseModel):
     p50_ms: DurationMs | None
     p95_ms: DurationMs | None
     p99_ms: DurationMs | None
+
+
+class RegisterRequest(BaseModel):
+    username: Annotated[str, Field(min_length=1, max_length=100)]
+    password: Annotated[SecretStr, Field(min_length=12, max_length=128)]
+
+
+class RegisterResponse(BaseModel):
+    id: int
+    username: str
