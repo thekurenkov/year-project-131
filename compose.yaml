@@ -29,7 +29,7 @@ services:
     command:
       - sh
       - -c
-      - uv run python -m app.db.init_db && exec uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+      - uv run alembic upgrade head && exec uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
     ports:
       - "127.0.0.1:8000:8000"
     depends_on:
