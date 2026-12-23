@@ -9,3 +9,11 @@ def test_health_returns_ok():
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_info_returns_model_description():
+    with TestClient(app) as client:
+        response = client.get("/info")
+
+    assert response.status_code == 200
+    assert response.json()["model"]

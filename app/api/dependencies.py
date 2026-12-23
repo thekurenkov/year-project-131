@@ -1,20 +1,20 @@
 from collections.abc import AsyncIterator
-from typing import Annotated
+from typing import Annotated, cast
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models.models import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
 
-async def get_db() -> AsyncIterator[AsyncSession]:
-    """Выдаёт сессию БД на время запроса."""
-    # Заглушка: заменить на async with session_factory() as session: yield session.
-    raise NotImplementedError("Подключи фабрику сессий SQLAlchemy")
-    yield  # делает функцию асинхронным генератором до реализации
+async def get_db(request: Request) -> AsyncIterator[AsyncSession]:
+    """Закрывает сессию после запроса, отменяя незакоммиченные изменения."""
+    factory = cast(async_sessionmaker[AsyncSession], request.app.state.session_factory)
+    async with factory() as session:
+        yield session
 
 
 DbSession = Annotated[AsyncSession, Depends(get_db)]

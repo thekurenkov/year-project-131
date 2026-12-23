@@ -2,8 +2,10 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     String,
@@ -34,6 +36,7 @@ class Prediction(Base):
             "threshold BETWEEN 0 AND 1",
             name="ck_predictions_threshold_range",
         ),
+        CheckConstraint("duration_ms >= 0", name="ck_predictions_duration"),
         Index(
             "ix_predictions_user_created_id",
             "user_id",
@@ -44,8 +47,10 @@ class Prediction(Base):
 
     prediction_id: Mapped[UUID] = mapped_column(Uuid(), primary_key=True, default=uuid4)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
-    churn_probability: Mapped[float] = mapped_column(nullable=False)
-    threshold: Mapped[float] = mapped_column(nullable=False)
+    inputs: Mapped[dict[str, str | int | float]] = mapped_column(JSON(), nullable=False)
+    duration_ms: Mapped[float] = mapped_column(Float(), nullable=False)
+    churn_probability: Mapped[float] = mapped_column(Float(), nullable=False)
+    threshold: Mapped[float] = mapped_column(Float(), nullable=False)
     will_churn: Mapped[bool] = mapped_column(nullable=False)
     model_version: Mapped[str] = mapped_column(String(100), nullable=False)
     created_at: Mapped[datetime] = mapped_column(
