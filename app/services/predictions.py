@@ -16,8 +16,6 @@ from app.schemas.system import (
     StatsResponse,
 )
 
-THRESHOLD = 0.5
-
 
 class PredictionUnavailable(Exception):
     """Модель не смогла выполнить предсказание."""
@@ -27,30 +25,31 @@ async def create_prediction(
     payload: PredictionRequest, user_id: int, db: AsyncSession
 ) -> PredictionResponse:
     try:
-        probability, model_version, duration_ms = await run_in_threadpool(
-            predict_probability, payload
-        )
-        response = PredictionResponse(
-            prediction_id=uuid4(),
-            churn_probability=probability,
-            will_churn=probability >= THRESHOLD,
-            threshold=THRESHOLD,
-            model_version=model_version,
-            created_at=datetime.now(UTC),
-        )
+        result = await run_in_threadpool(predict_probability, payload)
     except Exception as exc:
         raise PredictionUnavailable from exc
 
-    db.add(
-        Prediction(
-            user_id=user_id,
-            inputs=payload.model_dump(),
-            duration_ms=duration_ms,
-            **response.model_dump(),
-        )
+    prediction = Prediction(
+        prediction_id=uuid4(),
+        user_id=user_id,
+        inputs=payload.model_dump(),
+        duration_ms=result.duration_ms,
+        churn_probability=result.churn_probability,
+        will_churn=result.will_churn,
+        threshold=result.threshold,
+        model_version=result.model_version,
+        created_at=datetime.now(UTC),
     )
+    db.add(prediction)
     await db.commit()
-    return response
+    return PredictionResponse(
+        prediction_id=prediction.prediction_id,
+        churn_probability=prediction.churn_probability,
+        will_churn=prediction.will_churn,
+        threshold=prediction.threshold,
+        model_version=prediction.model_version,
+        created_at=prediction.created_at,
+    )
 
 
 async def get_prediction_history(
@@ -69,7 +68,19 @@ async def get_prediction_history(
         .offset(offset)
     )
     return HistoryResponse(
-        items=[HistoryItem.model_validate(prediction) for prediction in predictions],
+        items=[
+            HistoryItem(
+                prediction_id=prediction.prediction_id,
+                churn_probability=prediction.churn_probability,
+                will_churn=prediction.will_churn,
+                threshold=prediction.threshold,
+                model_version=prediction.model_version,
+                created_at=prediction.created_at,
+                inputs=PredictionRequest.model_validate(prediction.inputs),
+                duration_ms=prediction.duration_ms,
+            )
+            for prediction in predictions
+        ],
         limit=limit,
         offset=offset,
         total=total or 0,

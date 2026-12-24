@@ -7,7 +7,4 @@
 .pytest_cache/
 .vscode/
 notes/
-research/*
-!research/artifacts/
-research/artifacts/*
-!research/artifacts/churn_model.pickle
+research/

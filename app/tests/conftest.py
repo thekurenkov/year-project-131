@@ -1,5 +1,6 @@
 import os
 from collections.abc import Iterator
+from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -9,15 +10,25 @@ from sqlalchemy import Engine, create_engine, delete
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+from app.ml.predictor import load_model
 from app.models.models import Prediction, User
 
 
 @pytest.fixture(autouse=True)
-def configure_database(monkeypatch: pytest.MonkeyPatch) -> None:
+def configure_environment(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     monkeypatch.setenv(
         "DATABASE_URL",
         os.environ.get("TEST_DATABASE_URL", "postgresql+asyncpg://localhost/unused"),
     )
+    monkeypatch.setenv(
+        "MODEL_DIR",
+        os.environ.get(
+            "MODEL_DIR", str(Path(__file__).resolve().parents[2] / "research/artifacts")
+        ),
+    )
+    load_model.cache_clear()
+    yield
+    load_model.cache_clear()
 
 
 @pytest.fixture(scope="session")

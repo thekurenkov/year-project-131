@@ -68,8 +68,6 @@ class PredictionResponse(BaseModel):
 
 
 class HistoryItem(PredictionResponse):
-    model_config = ConfigDict(from_attributes=True)
-
     inputs: PredictionRequest
     duration_ms: DurationMs
 

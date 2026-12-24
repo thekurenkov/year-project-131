@@ -11,7 +11,7 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
 
 async def get_db(request: Request) -> AsyncIterator[AsyncSession]:
-    """Закрывает сессию после запроса, отменяя незакоммиченные изменения."""
+    """Выдаёт отдельную сессию БД на время запроса."""
     factory = cast(async_sessionmaker[AsyncSession], request.app.state.session_factory)
     async with factory() as session:
         yield session

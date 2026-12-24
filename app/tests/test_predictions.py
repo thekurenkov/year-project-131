@@ -1,5 +1,9 @@
+import json
+import os
+import shutil
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Annotated
 
 import pytest
@@ -10,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
 from app.main import app
-from app.ml.predictor import load_model
+from app.ml.predictor import InferenceResult, load_model
 from app.models.models import Prediction, User
 from app.schemas.system import PredictionRequest
 
@@ -60,16 +64,18 @@ def test_forward_saves_model_prediction(
     payload: PredictionRequest,
     database: Session,
 ) -> None:
-    model, version = load_model()
+    model, metadata = load_model()
     assert set(model.feature_names_in_) == set(PredictionRequest.model_fields)
 
     response = client.post("/forward", json=payload.model_dump())
     assert response.status_code == 200
     prediction = response.json()
     assert 0 <= prediction["churn_probability"] <= 1
-    assert prediction["will_churn"] == (prediction["churn_probability"] >= 0.5)
-    assert prediction["threshold"] == 0.5
-    assert prediction["model_version"] == version
+    assert prediction["will_churn"] == (
+        prediction["churn_probability"] >= metadata.threshold
+    )
+    assert prediction["threshold"] == metadata.threshold
+    assert prediction["model_version"] == metadata.model_version
     assert datetime.fromisoformat(prediction["created_at"]).tzinfo is not None
 
     saved = database.scalars(select(Prediction)).one()
@@ -90,7 +96,7 @@ def test_forward_model_error_is_not_saved(
     monkeypatch: pytest.MonkeyPatch,
     database: Session,
 ) -> None:
-    def fail_model(payload: PredictionRequest) -> tuple[float, str, float]:
+    def fail_model(payload: PredictionRequest) -> InferenceResult:
         raise RuntimeError("synthetic model failure")
 
     monkeypatch.setattr("app.services.predictions.predict_probability", fail_model)
@@ -100,6 +106,40 @@ def test_forward_model_error_is_not_saved(
     assert client.get("/stats").json()["calls"] == 0
     assert client.get("/history").json()["total"] == 0
     assert database.scalars(select(Prediction)).all() == []
+
+
+def test_model_directory_supplies_threshold_and_version(
+    client: TestClient,
+    payload: PredictionRequest,
+    database: Session,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    shutil.copyfile(
+        Path(os.environ["MODEL_DIR"]) / "churn_model.pickle",
+        tmp_path / "churn_model.pickle",
+    )
+    (tmp_path / "metadata.json").write_text(
+        json.dumps({"model_version": "test-release-v2", "threshold": 0.1})
+    )
+    monkeypatch.setenv("MODEL_DIR", str(tmp_path))
+
+    response = client.post("/forward", json=payload.model_dump())
+    assert response.status_code == 200
+    prediction = response.json()
+    assert prediction["threshold"] == 0.1
+    assert prediction["will_churn"] is True
+    assert prediction["model_version"] == "test-release-v2"
+    saved = database.scalars(select(Prediction)).one()
+    assert saved.threshold == 0.1
+    assert saved.will_churn is True
+    assert saved.model_version == "test-release-v2"
+
+
+def test_model_directory_is_required(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("MODEL_DIR")
+    with pytest.raises(RuntimeError, match="MODEL_DIR"):
+        load_model()
 
 
 def test_stats_window_user_isolation_and_quantiles(
