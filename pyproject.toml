@@ -22,7 +22,7 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "python-multipart>=0.0.34",
     "ruff>=0.17.7",
-    "scikit-learn>=1.9.1",
+    "scikit-learn==1.9.1",
     "seaborn>=0.13.2",
     "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn>=0.57.0",
@@ -41,5 +41,10 @@ package = false
 [dependency-groups]
 dev = [
     "httpx>=0.28.1",
+    "pandas-stubs>=3.1.2.261202",
     "pytest>=9.2.0",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["app/tests"]
+python_files = ["test_*.py", "*_test.py", "tests.py"]

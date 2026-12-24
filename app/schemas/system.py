@@ -28,7 +28,7 @@ class TokenResponse(BaseModel):
 
 
 class PredictionRequest(BaseModel):
-    """Входной контракт по EDA; сверить с колонками обученного Pipeline."""
+    """19 исходных признаков Telco, соответствующих сохранённому Pipeline."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -67,8 +67,13 @@ class PredictionResponse(BaseModel):
     created_at: AwareDatetime
 
 
+class HistoryItem(PredictionResponse):
+    inputs: PredictionRequest
+    duration_ms: DurationMs
+
+
 class HistoryResponse(BaseModel):
-    items: list[PredictionResponse]
+    items: list[HistoryItem]
     limit: Annotated[int, Field(ge=1, le=100)]
     offset: NonNegativeInt
     total: NonNegativeInt
@@ -81,8 +86,6 @@ class DeleteHistoryResponse(BaseModel):
 class StatsResponse(BaseModel):
     window_hours: Annotated[int, Field(ge=1, le=168)]
     calls: NonNegativeInt
-    successes: NonNegativeInt
-    errors: NonNegativeInt
     p50_ms: DurationMs | None
     p95_ms: DurationMs | None
     p99_ms: DurationMs | None

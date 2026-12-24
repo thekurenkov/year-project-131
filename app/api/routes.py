@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 from app.api.dependencies import CurrentUser, DbSession
@@ -15,6 +15,13 @@ from app.schemas.system import (
     RegisterResponse,
     StatsResponse,
     TokenResponse,
+)
+from app.services.predictions import (
+    PredictionUnavailable,
+    create_prediction,
+    delete_prediction_history,
+    get_prediction_history,
+    get_prediction_stats,
 )
 
 router = APIRouter()
@@ -44,13 +51,26 @@ async def issue_token(
     raise NotImplementedError
 
 
-@router.post("/forward", summary="Предсказать отток клиента")
+@router.post(
+    "/forward",
+    summary="Предсказать отток клиента",
+    responses={
+        503: {"description": "Модель недоступна или не смогла выполнить прогноз"}
+    },
+)
 async def predict_churn(
     payload: PredictionRequest,
     current_user: CurrentUser,
     db: DbSession,
 ) -> PredictionResponse:
-    raise NotImplementedError
+    """Выполняет прогноз и сохраняет результат для текущего пользователя."""
+    try:
+        return await create_prediction(payload, current_user.id, db)
+    except PredictionUnavailable as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Модель недоступна или не смогла выполнить прогноз",
+        ) from exc
 
 
 @router.get("/history", summary="Получить свою историю прогнозов")
@@ -60,7 +80,8 @@ async def list_history(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> HistoryResponse:
-    raise NotImplementedError
+    """Возвращает страницу успешных прогнозов: сначала самые новые."""
+    return await get_prediction_history(current_user.id, limit, offset, db)
 
 
 @router.delete("/history", summary="Удалить всю свою историю прогнозов")
@@ -68,7 +89,8 @@ async def delete_history(
     current_user: CurrentUser,
     db: DbSession,
 ) -> DeleteHistoryResponse:
-    raise NotImplementedError
+    """Удаляет входы и прогнозы пользователя, обнуляя статистику его вызовов."""
+    return await delete_prediction_history(current_user.id, db)
 
 
 @router.get("/stats", summary="Получить статистику своих вызовов прогноза")
@@ -77,7 +99,8 @@ async def get_stats(
     db: DbSession,
     window_hours: Annotated[int, Query(ge=1, le=168)] = 24,
 ) -> StatsResponse:
-    raise NotImplementedError
+    """Считает успешные вызовы и квантили времени применения модели по истории."""
+    return await get_prediction_stats(current_user.id, window_hours, db)
 
 
 @router.post(
