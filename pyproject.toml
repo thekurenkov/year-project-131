@@ -17,9 +17,11 @@ dependencies = [
     "mypy>=2.4.1",
     "numpy>=2.5.4",
     "pandas>=3.1.1",
+    "passlib[bcrypt]>=1.9.6",
     "psycopg[binary]>=3.3.10",
     "pydantic>=2,<3",
     "python-dotenv>=1.2.4",
+    "python-jose[cryptography]>=3.5.0",
     "python-multipart>=0.0.34",
     "ruff>=0.17.7",
     "scikit-learn==1.9.1",
@@ -43,8 +45,14 @@ dev = [
     "httpx>=0.28.1",
     "pandas-stubs>=3.1.2.261202",
     "pytest>=9.2.0",
+    "types-passlib>=1.7.7.20260211",
+    "types-python-jose>=3.5.0.20260408",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["app/tests"]
 python_files = ["test_*.py", "*_test.py", "tests.py"]
+pythonpath = ["."]
+
+[tool.ruff]
+extend-exclude = ["research"]

@@ -1,9 +1,13 @@
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.security import OAuth2PasswordRequestForm
+from sqlalchemy import select
 
 from app.api.dependencies import CurrentUser, DbSession
+from app.config import settings
+from app.models.models import User
 from app.schemas.system import (
     DeleteHistoryResponse,
     HealthResponse,
@@ -16,6 +20,11 @@ from app.schemas.system import (
     StatsResponse,
     TokenResponse,
 )
+from app.services.auth import (
+    create_access_token,
+    hash_password,
+    verify_password,
+)
 from app.services.predictions import (
     PredictionUnavailable,
     create_prediction,
@@ -24,6 +33,7 @@ from app.services.predictions import (
     get_prediction_stats,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -48,7 +58,24 @@ async def issue_token(
     form: Annotated[OAuth2PasswordRequestForm, Depends()],
     db: DbSession,
 ) -> TokenResponse:
-    raise NotImplementedError
+    """Проверяет логин/пароль и выдаёт JWT."""
+    result = await db.execute(select(User).where(User.username == form.username))
+    user = result.scalar_one_or_none()
+
+    if user is None or not verify_password(form.password, user.password_hash):
+        logger.warning("Неудачная попытка входа: username=%s", form.username)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Неверное имя пользователя или пароль",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    token = create_access_token(subject=str(user.id))
+    return TokenResponse(
+        access_token=token,
+        token_type="bearer",
+        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
 
 
 @router.post(
@@ -67,6 +94,7 @@ async def predict_churn(
     try:
         return await create_prediction(payload, current_user.id, db)
     except PredictionUnavailable as exc:
+        logger.exception("Модель недоступна при обработке запроса пользователя id=%s", current_user.id)
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Модель недоступна или не смогла выполнить прогноз",
@@ -112,4 +140,22 @@ async def register_user(
     payload: RegisterRequest,
     db: DbSession,
 ) -> RegisterResponse:
-    raise NotImplementedError
+    """Создаёт пользователя, если имя ещё не занято."""
+    existing = await db.execute(
+        select(User).where(User.username == payload.username)
+    )
+    if existing.scalar_one_or_none() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Пользователь с таким именем уже существует",
+        )
+
+    user = User(
+        username=payload.username,
+        password_hash=hash_password(payload.password.get_secret_value()),
+    )
+    db.add(user)
+    await db.commit()
+    await db.refresh(user)
+    logger.info("Зарегистрирован пользователь: id=%s username=%s", user.id, user.username)
+    return RegisterResponse(id=user.id, username=user.username)
