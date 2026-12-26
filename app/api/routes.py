@@ -1,9 +1,11 @@
+from asyncio import timeout
 import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.security import OAuth2PasswordRequestForm
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.dependencies import CurrentUser, DbSession
 from app.config import settings
@@ -37,9 +39,22 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.get("/health", summary="Проверка доступности API")
-async def check_health() -> HealthResponse:
+@router.get(
+    "/health",
+    summary="Проверка доступности API",
+    response_model=HealthResponse,
+    responses={503: {"description": "Database unavailable"}},
+)
+async def check_health(db: DbSession) -> HealthResponse:
     """Проверяет, что API отвечает. Не проверяет модель и базу данных."""
+    try:
+        async with timeout(2):
+            await db.execute(text("SELECT 1"))
+    except (SQLAlchemyError, OSError, TimeoutError) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database unavailable",
+        ) from exc
     return HealthResponse(status="ok")
 
 
@@ -94,7 +109,10 @@ async def predict_churn(
     try:
         return await create_prediction(payload, current_user.id, db)
     except PredictionUnavailable as exc:
-        logger.exception("Модель недоступна при обработке запроса пользователя id=%s", current_user.id)
+        logger.exception(
+            "Модель недоступна при обработке запроса пользователя id=%s",
+            current_user.id,
+        )
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Модель недоступна или не смогла выполнить прогноз",
@@ -141,9 +159,7 @@ async def register_user(
     db: DbSession,
 ) -> RegisterResponse:
     """Создаёт пользователя, если имя ещё не занято."""
-    existing = await db.execute(
-        select(User).where(User.username == payload.username)
-    )
+    existing = await db.execute(select(User).where(User.username == payload.username))
     if existing.scalar_one_or_none() is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -157,5 +173,7 @@ async def register_user(
     db.add(user)
     await db.commit()
     await db.refresh(user)
-    logger.info("Зарегистрирован пользователь: id=%s username=%s", user.id, user.username)
+    logger.info(
+        "Зарегистрирован пользователь: id=%s username=%s", user.id, user.username
+    )
     return RegisterResponse(id=user.id, username=user.username)
