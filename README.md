@@ -10,6 +10,7 @@
 
 </div>
 
+
 ## 📌 Итоговая тема
 
 **№131. Прогнозирование оттока клиентов (Churn Prediction)**
@@ -21,33 +22,26 @@
 | Параметр | Значение |
 |---|---|
 | Тип задачи | Бинарная классификация |
-| Данные | Telco Customer Churn (Kaggle), IBM sample datasets, датасеты подписочных сервисов на Kaggle |
-| Методы | Logistic Regression (baseline), Random Forest, Gradient Boosting (XGBoost / LightGBM / CatBoost) |
-| Метрики | ROC-AUC, F1, Precision/Recall (с учётом дисбаланса классов), бизнес-метрика (стоимость FN/FP) |
-| Усложнения | SHAP/LIME, cost-sensitive learning, uplift-модели для оценки retention-кампании |
-
-### ✅ Критерии приёмки
-- [ ] Модель обучена и провалидирована на отложенной выборке
-- [ ] ROC-AUC не ниже согласованного порога и выше naive baseline
-- [ ] Топ-N клиентов по вероятности оттока проверены на разумность (интерпретация признаков)
-- [ ] Подготовлен отчёт с бизнес-рекомендациями по удержанию
-
+| Данные | Telco Customer Churn (Kaggle) |
+| Методы | Logistic Regression (baseline), SVM |
+| Метрика | F1 |
 
 
 ## 👥 Команда
 
-| Участник | Контакты |
-|---|---|
-| Куренков Иван Андреевич | [@thekurenkov](https://t.me/thekurenkov) |
-| Сизых Михаил Павлович | [@obamatesseract](https://t.me/obamatesseract) |
-| Бреусова Юлия | [@JuliaSlova29](https://t.me/JuliaSlova29) |
+| Участник | Telegram | Github |
+|---|---|---|
+| Бреусова Юлия | [@JuliaSlova29](https://t.me/JuliaSlova29) | [julia777com](https://github.com/julia777com) |
+| Куренков Иван Андреевич | [@thekurenkov](https://t.me/thekurenkov) | [thekurenkov](https://github.com/thekurenkov) |
+| Сизых Михаил Павлович | [@obamatesseract](https://t.me/obamatesseract) | [Obamatesseract](https://github.com/Obamatesseract) |
+| Хозяинов Тимофей Антонович | [@takhozyainov](https://t.me/takhozyainov) | [TKhoziainov](https://github.com/TKhoziainov) |
+
 
 ### 🎓 Руководитель
 
-| ФИО | Контакты |
-|---|---|
-| Мовсумов Денис | [@DenjiTensAI](https://t.me/DenjiTensAI) |
-
+| ФИО | Telegram | Github |
+|---|---|---|
+| Мовсумов Денис Асифович| [@DenjiTensAI](https://t.me/DenjiTensAI) | [DenjiTensAI](https://github.com/DenjiTensAI) |
 
 
 ## 🗓️ План работы
@@ -56,9 +50,9 @@
 
 | № | Этап | Что делаем | Дедлайн | Статус |
 |---|---|---|---|---|
-| 1 | **Старт и планирование** | Чат с командой, знакомство с кураторами, фиксация темы и плана, репозиторий и README | 6 октября | ✅ |
-| 2 | **EDA** | Анализ данных и признаков, отток по сегментам, пропуски, визуализации, выводы | 27 октября | ⬜ |
-| 3 | **Первые ML-модели** | Выбор метрики, baseline (Logistic Regression), Random Forest, Gradient Boosting, тюнинг, выводы | 27 ноября | ⬜ |
+| 1 | **Старт и планирование** | Чат с командой, знакомство с куратором, фиксация темы и плана, репозиторий и README | 6 октября | ✅ |
+| 2 | **EDA** | Анализ данных и признаков, отток по сегментам, пропуски, визуализации, выводы | 27 октября | ✅ |
+| 3 | **Первые ML-модели** | Выбор метрики, baseline (Logistic Regression), SVM, KNN выводы | 27 ноября | ✅ |
 | 4 | **ML-сервис** | FastAPI-сервис: приём данных, инференс, ответ в заданном формате | 15 декабря | ⬜ |
 | — | **Промежуточная защита** | Доклад о работе за семестр и планах на второй | 10–15 января | ⬜ |
 | 5 | **Улучшение ML-модели** | Сложные модели, работа с признаками, SHAP/LIME, cost-sensitive learning, uplift | 15 марта | ⬜ |
@@ -69,15 +63,244 @@
 Легенда: ✅ готово · ⏳ в работе · ⬜ не начато
 
 
-
 ## 🛠️ Технологии
 
-TBD
+FastAPI, Pydantic v2, SQLAlchemy (async), PostgreSQL, Alembic, scikit-learn,
+python-jose (JWT), passlib + argon2 (хеширование паролей), logging.
+Зависимости и их версии зафиксированы в `pyproject.toml` и `uv.lock`.
 
 ## 📂 Структура репозитория
 
-TBD
+```text
+app/api/          — маршруты и зависимости авторизации/БД
+app/schemas/      — контракты запросов и ответов
+app/services/     — прогноз, история и статистика
+app/ml/           — загрузка Pipeline и инференс
+app/db/           — база ORM, фабрика сессий и жизненный цикл подключения
+app/models/       — ORM-модели пользователей и прогнозов
+app/tests/        — тесты API
+migrations/       — миграции Alembic
+research/         — данные, ноутбуки и обученный артефакт
+app/config.py     — настройки (SECRET_KEY, JWT, load_dotenv)
+app/logging_config.py — настройка логирования
+```
 
 ## ▶️ Быстрый старт
 
-TBD
+Нужны Python 3.12+ и `uv`.
+
+```bash
+uv sync --locked
+cp .env.example .env
+```
+
+Заполните переменные PostgreSQL в `.env`. Для локального запуска задайте
+`DATABASE_URL=postgresql+asyncpg://USER:PASSWORD@localhost:5432/DB`.
+`MODEL_DIR` должен указывать на каталог с моделью и её метаданными. В примере
+используется `./research/artifacts`; для развёртывания задайте путь к выбранной
+версии модели на хосте.
+
+```bash
+docker compose up -d db
+uv run --env-file .env alembic upgrade head
+uv run --env-file .env uvicorn app.main:app --reload
+```
+
+Swagger UI: <http://localhost:8000/docs>. Проверка доступности:
+
+```bash
+curl http://localhost:8000/health
+```
+
+Для запуска приложения и БД в контейнерах: `docker compose up --build`.
+Compose монтирует каталог из `MODEL_DIR` в `/models/current` только для чтения.
+Внутри контейнера `MODEL_DIR=/models/current`. Модель, исследовательские данные
+и ноутбуки в образ приложения не включаются.
+
+## Хранение модели
+
+Приложение получает готовую версию модели из отдельного каталога:
+
+```text
+$MODEL_DIR/
+  churn_model.pickle
+  metadata.json
+```
+
+`churn_model.pickle` содержит обученный scikit-learn Pipeline. Метаданные той же
+версии задают идентификатор модели и порог решения:
+
+```json
+{
+  "model_version": "telco-logreg-ad099afa8dce",
+  "threshold": 0.5
+}
+```
+
+Модель и метаданные поставляются вместе. Приложение читает их при первом
+прогнозе и сохраняет в памяти процесса. Порог применяется в ML-слое;
+в сервисе и маршруте отдельного порога нет. Значения `model_version` и
+`threshold` попадают в ответ и сохраняются с каждым прогнозом в БД.
+
+Для новой модели или нового порога подготовьте отдельный каталог версии с новым
+`model_version`, укажите его в `MODEL_DIR` и перезапустите приложение. При работе
+через Compose пересоздайте контейнер: `docker compose up -d --force-recreate api`.
+Загруженная версия остаётся в памяти до перезапуска процесса.
+
+Если `MODEL_DIR` не задан, файл отсутствует или модель/метаданные не загружаются,
+`/forward` возвращает `503` без записи в историю. `/health` по-прежнему проверяет
+только доступность API.
+
+Приложение и Alembic используют один `DATABASE_URL`. При старте приложения
+создаётся один async engine, при завершении освобождается его пул соединений.
+Каждый запрос получает отдельную сессию; сервис явно выполняет `commit` при
+записи или удалении. Закрытие сессии отменяет незакоммиченные изменения,
+в том числе после ошибки БД. Схема создаётся миграциями, а не при старте API.
+
+## Прогноз и статистика
+
+`POST /forward` принимает одного клиента: 19 исходных признаков Telco без
+`customerID` и целевого поля `Churn`. Набор полей и допустимые значения описаны
+в Swagger UI. Pipeline загружается один раз на процесс из
+каталога `MODEL_DIR`; предобработка выполняется внутри модели.
+Версия scikit-learn закреплена на `1.9.1`, как при сохранении артефакта.
+
+После подключения авторизации запрос с действующим токеном выглядит так:
+
+```bash
+curl -X POST http://localhost:8000/forward \
+  -H "Authorization: Bearer $TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "gender": "Female", "SeniorCitizen": 0, "Partner": "Yes",
+    "Dependents": "No", "tenure": 12, "PhoneService": "Yes",
+    "MultipleLines": "No", "InternetService": "DSL",
+    "OnlineSecurity": "Yes", "OnlineBackup": "No",
+    "DeviceProtection": "No", "TechSupport": "Yes",
+    "StreamingTV": "No", "StreamingMovies": "No", "Contract": "One year",
+    "PaperlessBilling": "Yes", "PaymentMethod": "Mailed check",
+    "MonthlyCharges": 55.0, "TotalCharges": 660.0
+  }'
+```
+
+Ответ `200`: UUID прогноза `prediction_id`, вероятность оттока
+`churn_probability`, решение `will_churn` по порогу `threshold` из метаданных
+(в примере `0.5`), `model_version` выбранной версии и время `created_at` в UTC.
+Прогноз сохраняется в `predictions` с идентификатором текущего пользователя,
+JSON входных признаков `inputs` и временем применения модели `duration_ms`.
+Запись фиксируется до отправки успешного ответа. Ошибка загрузки или выполнения
+модели возвращает `503` без внутренних деталей и не создаёт запись в истории.
+
+`GET /history?limit=20&offset=0` возвращает историю текущего пользователя:
+`items`, `limit`, `offset`, `total`. Допустимы `limit` от 1 до 100 и `offset`
+от 0. В каждой записи доступны поля прогноза, `inputs` и `duration_ms`.
+Страница выбирается в БД, порядок — `created_at DESC, prediction_id DESC`.
+Фильтры можно сочетать: `will_churn=true` или `false`, `date_from=2026-12-01`,
+`date_to=2026-12-27`. Даты задаются в формате `YYYY-MM-DD`; обе границы включены
+и охватывают полные календарные дни UTC. Неверные значения и диапазон с
+`date_from > date_to` возвращают `422`.
+`total` считает записи пользователя, соответствующие всем фильтрам, до пагинации. Новые записи могут сдвигать страницы
+при пагинации через `offset`.
+
+`DELETE /history` удаляет всю историю текущего пользователя и возвращает
+`deleted_count`. Входные JSON, прогнозы и данные для статистики удаляются вместе;
+история других пользователей сохраняется.
+
+`GET /stats?window_hours=24` возвращает статистику текущего пользователя за
+последние 24 часа; допустимый диапазон окна — от 1 до 168 часов.
+
+```bash
+curl 'http://localhost:8000/stats?window_hours=24' \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+| Поле | Смысл |
+|---|---|
+| `calls` | Число успешных прогнозов в истории за выбранное окно |
+| `p50_ms`, `p95_ms`, `p99_ms` | Квантили времени применения модели, мс |
+
+Измеряется только `Pipeline.predict_proba`, включая предобработку внутри
+Pipeline. Загрузка артефакта, создание DataFrame, ожидание потока, работа БД,
+проверка JWT и HTTP-обмен в измерение не входят. Ошибочные вызовы не учитываются.
+
+PostgreSQL вычисляет счётчик и квантили `percentile_cont` с линейной
+интерполяцией непосредственно по `predictions`, без отдельной таблицы статистики.
+При пустом окне `calls=0`, квантили равны `null`. После удаления истории
+статистика обнуляется.
+
+Миграция `0002_prediction_inputs` добавляет обязательные `inputs` и `duration_ms`
+и ограничение неотрицательной длительности. Она рассчитана на новую БД либо
+пустую историю: до реализации `/forward` история не заполнялась. Если в
+существующей БД уже есть прогнозы, перед обновлением нужен отдельный план
+переноса: исходные входы и время инференса нельзя восстановить из старой схемы.
+
+## Проверки
+
+```bash
+uv run ruff check app migrations
+uv run mypy app
+```
+
+Тестам API нужна **отдельная тестовая PostgreSQL**: фикстуры удаляют из неё
+прогнозы и пользователей перед каждым тестом. Пример с одноразовым контейнером:
+
+```bash
+docker run -d --rm --name churn-api-test \
+  -e POSTGRES_DB=churn_test -e POSTGRES_USER=churn_test \
+  -e POSTGRES_PASSWORD=local-test-only -p 127.0.0.1:55432:5432 postgres:17
+docker exec churn-api-test pg_isready -U churn_test -d churn_test
+TEST_DATABASE_URL='postgresql+asyncpg://churn_test:local-test-only@localhost:55432/churn_test' \
+  uv run pytest -q
+docker stop churn-api-test
+```
+
+Перед запуском pytest дождитесь успешного `pg_isready`. Миграции применяются
+фикстурой. Без `TEST_DATABASE_URL` проходят только проверки `/health` и `/info`,
+а тесты БД пропускаются.
+
+Тесты используют реальную БД, фабрику сессий приложения и артефакт модели.
+`test_predictions.py` подменяет `get_current_user` фейковым пользователем и
+проверяет `/forward`, `/history`, `/stats`: JSON входов, отсутствие записи при
+ошибке модели, пагинацию, изоляцию пользователей, временное окно, квантили,
+удаление вместе со статистикой, валидацию и запросы без Bearer-токена.
+Отдельно проверяется загрузка модели из другого `MODEL_DIR` с собственными
+версией и порогом. По умолчанию тесты используют пример из `research/artifacts`.
+
+`test_auth.py` работает с реальной `get_current_user` (без подмены) и покрывает
+полный цикл авторизации: регистрацию (`201`), дубликат имени (`409`), короткий
+пароль (`422`), выдачу JWT (`/auth/token`), неверный пароль и неизвестного
+пользователя (`401`), доступ к защищённым роутам без токена и с невалидным
+токеном (`401`), а также end-to-end сценарий регистрация → логин → `/history`.
+
+## Авторизация
+
+Регистрация и вход работают через JWT (HS256). Пароли хранятся как argon2-хеши
+(`passlib` + `argon2-cffi`). Токен живёт `ACCESS_TOKEN_EXPIRE_MINUTES` минут
+(по умолчанию 60), секрет берётся из `SECRET_KEY`.
+
+- `POST /auth/register` — регистрирует пользователя. `201` при успехе,
+  `409` если `username` занят, `422` при невалидном теле (например, пароль
+  короче 12 символов).
+- `POST /auth/token` — принимает `username`/`password` в форме
+  `application/x-www-form-urlencoded` (как требует `OAuth2PasswordRequestForm`),
+  возвращает `access_token`, `token_type="bearer"` и `expires_in` в секундах.
+  `401` при неверных кредах.
+- Защищённые роуты (`/forward`, `/history`, `/stats`) требуют заголовок
+  `Authorization: Bearer <token>`. Без токена или с невалидным/просроченным
+  токеном возвращается `401`.
+
+`get_current_user` декодирует JWT, достаёт `sub` (id пользователя), находит
+`User` в БД и возвращает его. Если токен невалиден, пользователь не найден или
+`sub` не число — `401`. В Swagger UI есть кнопка **Authorize** (через
+`OAuth2PasswordBearer`, `tokenUrl="/auth/token"`), после входа токен
+подставляется автоматически.
+
+## Логирование
+
+Сервис пишет в `stderr` через стандартный `logging` (уровень `INFO` для
+`app.*`). Формат: `дата время уровень модуль: сообщение`. Настраивается в
+`app/logging_config.py`, вызывается в `app/main.py` до создания приложения.
+
+Логируются: старт и остановка БД (`app.db.session`), регистрация пользователя
+и неудачная попытка входа (`app.api.routes`), недоступность модели (`503`).
+Пароли, содержимое JWT и входные признаки клиента не логируются.
