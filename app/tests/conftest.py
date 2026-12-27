@@ -1,4 +1,9 @@
+# ruff: noqa: E402
+# SECRET_KEY должен быть задан до импорта app.*, потому что Settings()
+# читает его на уровне модуля (settings = Settings() при импорте app.config).
 import os
+
+os.environ.setdefault("SECRET_KEY", "test-secret-key-only-for-pytest")
 from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import patch

@@ -333,3 +333,67 @@ def test_history_filters_before_pagination(
 )
 def test_invalid_history_filters(client: TestClient, query: str) -> None:
     assert client.get(f"/history?{query}").status_code == 422
+
+
+def test_history_filters_will_churn(
+    client: TestClient, payload: PredictionRequest
+) -> None:
+    low = payload.model_copy(update={"MonthlyCharges": 10.0})
+    high = payload.model_copy(update={"MonthlyCharges": 200.0})
+    low_resp = client.post("/forward", json=low.model_dump()).json()
+    high_resp = client.post("/forward", json=high.model_dump()).json()
+
+    churned = client.get("/history?will_churn=true").json()
+    not_churned = client.get("/history?will_churn=false").json()
+
+    assert churned["total"] == (1 if low_resp["will_churn"] else 0) + (
+        1 if high_resp["will_churn"] else 0
+    )
+    for item in churned["items"]:
+        assert item["will_churn"] is True
+    for item in not_churned["items"]:
+        assert item["will_churn"] is False
+
+
+def test_history_filters_by_date(
+    client: TestClient, payload: PredictionRequest, database: Session
+) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    now = datetime.now(UTC)
+    database.add_all(
+        Prediction(
+            user_id=1,
+            inputs=payload.model_dump(),
+            duration_ms=10.0,
+            churn_probability=0.2,
+            threshold=0.5,
+            will_churn=False,
+            model_version="test",
+            created_at=now - timedelta(days=3),
+        ),
+        Prediction(
+            user_id=1,
+            inputs=payload.model_dump(),
+            duration_ms=10.0,
+            churn_probability=0.8,
+            threshold=0.5,
+            will_churn=True,
+            model_version="test",
+            created_at=now - timedelta(days=1),
+        ),
+    )
+    database.commit()
+    today = now.date().isoformat()
+    yesterday = (now.date() - timedelta(days=1)).isoformat()
+    response = client.get(f"/history?date_from={yesterday}&date_to={today}")
+    assert response.status_code == 200
+    assert response.json()["total"] == 1
+    assert response.json()["items"][0]["will_churn"] is True
+
+
+def test_history_date_from_after_date_to_returns_422(
+    client: TestClient,
+) -> None:
+    response = client.get("/history?date_from=2026-01-02&date_to=2026-01-01")
+    assert response.status_code == 422

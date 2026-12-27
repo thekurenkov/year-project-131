@@ -91,10 +91,15 @@ class StatsResponse(BaseModel):
     p99_ms: DurationMs | None
 
 
-class RegisterRequest(BaseModel):
-    username: Annotated[str, Field(min_length=1, max_length=100)]
-    password: Annotated[SecretStr, Field(min_length=12, max_length=128)]
+USERNAME_PATTERN = r"^[A-Za-z0-9_-]+$"
 
+
+class RegisterRequest(BaseModel):
+    username: Annotated[
+        str,
+        Field(min_length=1, max_length=100, pattern=USERNAME_PATTERN),
+    ]
+    password: Annotated[SecretStr, Field(min_length=12, max_length=128)]
 
 class RegisterResponse(BaseModel):
     id: int

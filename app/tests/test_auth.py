@@ -114,3 +114,26 @@ def test_full_auth_flow(auth_client: TestClient) -> None:
     )
     assert response.status_code == 200
     assert response.json()["total"] == 0
+
+def test_register_username_with_null_byte(auth_client: TestClient) -> None:
+    response = auth_client.post(
+        "/auth/register",
+        json={"username": "a\x00b", "password": "supersecret123"},
+    )
+    assert response.status_code == 422
+
+
+def test_login_username_with_null_byte(auth_client: TestClient) -> None:
+    response = auth_client.post(
+        "/auth/token",
+        data={"username": "a\x00b", "password": "supersecret123"},
+    )
+    assert response.status_code == 422
+
+
+def test_register_invalid_username_characters(auth_client: TestClient) -> None:
+    response = auth_client.post(
+        "/auth/register",
+        json={"username": "user with spaces", "password": "supersecret123"},
+    )
+    assert response.status_code == 422
