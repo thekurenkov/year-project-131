@@ -1,4 +1,5 @@
 import logging
+import re
 from asyncio import timeout
 from datetime import date
 from typing import Annotated
@@ -6,7 +7,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select, text
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from app.api.dependencies import CurrentUser, DbSession
 from app.config import settings
@@ -47,7 +48,7 @@ router = APIRouter()
     responses={503: {"description": "Database unavailable"}},
 )
 async def check_health(db: DbSession) -> HealthResponse:
-    """Проверяет, что API отвечает. Не проверяет модель и базу данных."""
+    """Проверяет, что API и база данных доступны."""
     try:
         async with timeout(2):
             await db.execute(text("SELECT 1"))
@@ -69,12 +70,24 @@ async def get_info() -> InfoResponse:
     )
 
 
-@router.post("/auth/token", summary="Получить токен доступа")
+@router.post(
+    "/auth/token",
+    summary="Получить токен доступа",
+    responses={
+        401: {"description": "Неверное имя пользователя или пароль"},
+        422: {"description": "Недопустимые символы в имени пользователя"},
+    },
+)
 async def issue_token(
     form: Annotated[OAuth2PasswordRequestForm, Depends()],
     db: DbSession,
 ) -> TokenResponse:
     """Проверяет логин/пароль и выдаёт JWT."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", form.username):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Недопустимые символы в имени пользователя",
+        )
     result = await db.execute(select(User).where(User.username == form.username))
     user = result.scalar_one_or_none()
 
@@ -98,7 +111,8 @@ async def issue_token(
     "/forward",
     summary="Предсказать отток клиента",
     responses={
-        503: {"description": "Модель недоступна или не смогла выполнить прогноз"}
+        401: {"description": "Не авторизован"},
+        503: {"description": "Модель недоступна или не смогла выполнить прогноз"},
     },
 )
 async def predict_churn(
@@ -120,24 +134,25 @@ async def predict_churn(
         ) from exc
 
 
-@router.get("/history", summary="Получить свою историю прогнозов")
+@router.get(
+    "/history",
+    summary="Получить свою историю прогнозов",
+    responses={401: {"description": "Не авторизован"}},
+)
 async def list_history(
     current_user: CurrentUser,
     db: DbSession,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
-    will_churn: Annotated[bool | None, Query(description="Прогноз оттока")] = None,
-    date_from: Annotated[
-        date | None, Query(description="Первая дата, включительно (UTC)")
-    ] = None,
-    date_to: Annotated[
-        date | None, Query(description="Последняя дата, включительно (UTC)")
-    ] = None,
+    will_churn: Annotated[bool | None, Query()] = None,
+    date_from: Annotated[date | None, Query()] = None,
+    date_to: Annotated[date | None, Query()] = None,
 ) -> HistoryResponse:
-    """Возвращает страницу успешных прогнозов: сначала самые новые."""
+    """Возвращает страницу прогнозов с фильтрацией и пагинацией."""
     if date_from is not None and date_to is not None and date_from > date_to:
         raise HTTPException(
-            status_code=422, detail="date_from must not be after date_to"
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="date_from не может быть позже date_to",
         )
     return await get_prediction_history(
         current_user.id,
@@ -150,7 +165,11 @@ async def list_history(
     )
 
 
-@router.delete("/history", summary="Удалить всю свою историю прогнозов")
+@router.delete(
+    "/history",
+    summary="Удалить всю свою историю прогнозов",
+    responses={401: {"description": "Не авторизован"}},
+)
 async def delete_history(
     current_user: CurrentUser,
     db: DbSession,
@@ -159,7 +178,11 @@ async def delete_history(
     return await delete_prediction_history(current_user.id, db)
 
 
-@router.get("/stats", summary="Получить статистику своих вызовов прогноза")
+@router.get(
+    "/stats",
+    summary="Получить статистику своих вызовов прогноза",
+    responses={401: {"description": "Не авторизован"}},
+)
 async def get_stats(
     current_user: CurrentUser,
     db: DbSession,
@@ -173,6 +196,10 @@ async def get_stats(
     "/auth/register",
     summary="Зарегистрировать пользователя",
     status_code=status.HTTP_201_CREATED,
+    responses={
+        409: {"description": "Пользователь с таким именем уже существует"},
+        422: {"description": "Невалидное тело запроса"},
+    },
 )
 async def register_user(
     payload: RegisterRequest,
@@ -191,7 +218,15 @@ async def register_user(
         password_hash=hash_password(payload.password.get_secret_value()),
     )
     db.add(user)
-    await db.commit()
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        logger.info("Гонка при регистрации username=%s", payload.username)
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Пользователь с таким именем уже существует",
+        ) from None
     await db.refresh(user)
     logger.info(
         "Зарегистрирован пользователь: id=%s username=%s", user.id, user.username

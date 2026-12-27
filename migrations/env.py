@@ -4,8 +4,6 @@ from logging.config import fileConfig
 
 from dotenv import load_dotenv
 
-load_dotenv()
-
 from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.engine import Connection
@@ -16,6 +14,7 @@ from app.db.base import Base
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
+load_dotenv()
 config = context.config
 
 database_url = os.environ.get("DATABASE_URL")
