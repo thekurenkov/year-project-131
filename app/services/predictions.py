@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from uuid import uuid4
 
 from sqlalchemy import delete, func, select
@@ -53,16 +53,32 @@ async def create_prediction(
 
 
 async def get_prediction_history(
-    user_id: int, limit: int, offset: int, db: AsyncSession
+    user_id: int,
+    limit: int,
+    offset: int,
+    db: AsyncSession,
+    *,
+    will_churn: bool | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
 ) -> HistoryResponse:
+    filters = [Prediction.user_id == user_id]
+    if will_churn is not None:
+        filters.append(Prediction.will_churn == will_churn)
+    if date_from is not None:
+        filters.append(
+            Prediction.created_at >= datetime.combine(date_from, time.min, UTC)
+        )
+    if date_to is not None:
+        filters.append(
+            Prediction.created_at <= datetime.combine(date_to, time.max, UTC)
+        )
     total = await db.scalar(
-        select(func.count())
-        .select_from(Prediction)
-        .where(Prediction.user_id == user_id)
+        select(func.count()).select_from(Prediction).where(*filters)
     )
     predictions = await db.scalars(
         select(Prediction)
-        .where(Prediction.user_id == user_id)
+        .where(*filters)
         .order_by(Prediction.created_at.desc(), Prediction.prediction_id.desc())
         .limit(limit)
         .offset(offset)

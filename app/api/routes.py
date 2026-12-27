@@ -1,5 +1,6 @@
-from asyncio import timeout
 import logging
+from asyncio import timeout
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -125,9 +126,28 @@ async def list_history(
     db: DbSession,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
+    will_churn: Annotated[bool | None, Query(description="Прогноз оттока")] = None,
+    date_from: Annotated[
+        date | None, Query(description="Первая дата, включительно (UTC)")
+    ] = None,
+    date_to: Annotated[
+        date | None, Query(description="Последняя дата, включительно (UTC)")
+    ] = None,
 ) -> HistoryResponse:
     """Возвращает страницу успешных прогнозов: сначала самые новые."""
-    return await get_prediction_history(current_user.id, limit, offset, db)
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise HTTPException(
+            status_code=422, detail="date_from must not be after date_to"
+        )
+    return await get_prediction_history(
+        current_user.id,
+        limit,
+        offset,
+        db,
+        will_churn=will_churn,
+        date_from=date_from,
+        date_to=date_to,
+    )
 
 
 @router.delete("/history", summary="Удалить всю свою историю прогнозов")
