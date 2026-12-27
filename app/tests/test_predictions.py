@@ -247,3 +247,89 @@ def test_endpoints_require_bearer_token(
     assert client.get("/stats").status_code == 401
     assert client.get("/history").status_code == 401
     assert client.delete("/history").status_code == 401
+
+
+@pytest.fixture
+def history_records(database: Session, payload: PredictionRequest) -> list[Prediction]:
+    records = [
+        Prediction(
+            user_id=user_id,
+            inputs=payload.model_dump(),
+            duration_ms=1,
+            churn_probability=0.8 if will_churn else 0.2,
+            threshold=0.5,
+            will_churn=will_churn,
+            model_version="test",
+            created_at=datetime.fromisoformat(created_at),
+        )
+        for user_id, will_churn, created_at in [
+            (1, True, "2026-12-01T23:59:59.999999+00:00"),
+            (1, False, "2026-12-02T00:00:00+00:00"),
+            (1, True, "2026-12-02T12:00:00+00:00"),
+            (1, True, "2026-12-02T23:59:59.999999+00:00"),
+            (1, False, "2026-12-03T00:00:00+00:00"),
+            (2, True, "2026-12-02T12:00:00+00:00"),
+        ]
+    ]
+    database.add_all(records)
+    database.commit()
+    return records
+
+
+@pytest.mark.parametrize(
+    ("query", "indices"),
+    [
+        ("", [4, 3, 2, 1, 0]),
+        ("will_churn=true", [3, 2, 0]),
+        ("will_churn=false", [4, 1]),
+        ("date_from=2026-12-02", [4, 3, 2, 1]),
+        ("date_to=2026-12-02", [3, 2, 1, 0]),
+        ("date_from=2026-12-02&date_to=2026-12-02", [3, 2, 1]),
+        ("will_churn=false&date_from=2026-12-02&date_to=2026-12-02", [1]),
+        ("date_from=2026-12-04", []),
+        ("date_to=9999-12-31", [4, 3, 2, 1, 0]),
+    ],
+)
+def test_history_filters(
+    client: TestClient,
+    history_records: list[Prediction],
+    query: str,
+    indices: list[int],
+) -> None:
+    response = client.get(f"/history?{query}")
+    assert response.status_code == 200
+    page = response.json()
+    assert page["total"] == len(indices)
+    assert [item["prediction_id"] for item in page["items"]] == [
+        str(history_records[index].prediction_id) for index in indices
+    ]
+
+
+def test_history_filters_before_pagination(
+    client: TestClient, history_records: list[Prediction]
+) -> None:
+    query = "will_churn=true&date_from=2026-12-02&date_to=2026-12-02&limit=1"
+    page = client.get(f"/history?{query}&offset=1").json()
+    assert (page["total"], page["limit"], page["offset"]) == (2, 1, 1)
+    assert [item["prediction_id"] for item in page["items"]] == [
+        str(history_records[2].prediction_id)
+    ]
+    empty_page = client.get(f"/history?{query}&offset=2").json()
+    assert empty_page["total"] == 2
+    assert empty_page["items"] == []
+    other = client.get(f"/history?{query}", headers={"X-Test-User": "2"}).json()
+    assert other["total"] == 1
+    assert other["items"][0]["prediction_id"] == str(history_records[5].prediction_id)
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "will_churn=invalid",
+        "date_from=invalid",
+        "date_to=2026-02-30",
+        "date_from=2026-12-03&date_to=2026-12-02",
+    ],
+)
+def test_invalid_history_filters(client: TestClient, query: str) -> None:
+    assert client.get(f"/history?{query}").status_code == 422
